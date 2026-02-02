@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Timer App</string>
+    <string name="remaining">"Remaining: "</string>
+    <string name="timer_is_on">Timer is on</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="enter_seconds">Enter time in seconds</string>
+</resources>

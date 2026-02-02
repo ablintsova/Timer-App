@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Timer App</string>
+    <string name="remaining">Осталось: </string>
+    <string name="timer_is_on">Таймер запущен</string>
+    <string name="start">Старт</string>
+    <string name="stop">Стоп</string>
+    <string name="enter_seconds">Введите время в секундах</string>
+</resources>
