@@ -25,14 +25,19 @@ fun MainScreen(
     ) {
         SecondsInput(
             inputValue = uiState.inputValue,
-            isTimerRunning = uiState.isTimerRunning,
+            wasStarted = uiState.wasStarted,
             isStartEnabled = viewModel.isStartBtnEnabled.collectAsState().value,
             onInputChange = { viewModel.onInputChanged(it) },
             onStartClick = { viewModel.onStartButtonTap() },
-            onStopClick = { viewModel.onStopButtonTap() }
         )
 
-        TimerWidget(displayTime = uiState.timerText)
+        TimerWidget(
+            displayTime = uiState.timerText,
+            wasStarted = uiState.wasStarted,
+            isPaused = uiState.isTimerPaused,
+            onPauseClick = { viewModel.onPauseButtonTap() },
+            onResetClick = { viewModel.onResetButtonTap() },
+        )
     }
 }
 
