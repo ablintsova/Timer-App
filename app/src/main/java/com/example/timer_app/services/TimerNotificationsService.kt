@@ -4,7 +4,6 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import androidx.activity.result.launch
 import androidx.core.app.NotificationCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -12,8 +11,10 @@ import com.example.timer_app.R
 import com.example.timer_app.utils.Constants
 import com.example.timer_app.utils.CoroutineTimer
 import com.example.timer_app.utils.UiText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Сервис для работы с уведомлениями */
 class TimerNotificationsService : LifecycleService() {
@@ -62,18 +63,14 @@ class TimerNotificationsService : LifecycleService() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm) // ОБЯЗАТЕЛЬНО: без иконки уведомления не будет
-            .setContentTitle(timerIsOnText)
-            .setOnlyAlertOnce(true)
-            .setOngoing(true)
-            .addAction(createPauseResumeAction())
+            .setContentTitle(timerIsOnText).setOnlyAlertOnce(true).setOngoing(true).addAction(createPauseResumeAction())
             .addAction(android.R.drawable.ic_menu_rotate, resetText, getResetIntent())
     }
 
     private fun createPauseResumeAction(): NotificationCompat.Action {
         val isPaused = TimerRepository.isPaused.value // Берем факт из репозитория
         val pauseText = UiText.StringResource(R.string.pause).asString(this)
-        val resumeText =
-            UiText.StringResource(R.string.resume).asString(this)
+        val resumeText = UiText.StringResource(R.string.resume).asString(this)
         val icon = if (isPaused) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
         val text = if (isPaused) resumeText else pauseText
 
@@ -88,8 +85,7 @@ class TimerNotificationsService : LifecycleService() {
     fun getResetIntent(): PendingIntent? {
         val resetIntent = Intent(this, TimerNotificationsService::class.java).apply { action = Constants.RESET }
         return PendingIntent.getService(
-            this, 0, resetIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            this, 0, resetIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
 
@@ -97,8 +93,7 @@ class TimerNotificationsService : LifecycleService() {
     fun getPauseIntent(): PendingIntent? {
         val pauseIntent = Intent(this, TimerNotificationsService::class.java).apply { action = Constants.PAUSE }
         return PendingIntent.getService(
-            this, 1, pauseIntent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            this, 1, pauseIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
 
@@ -110,9 +105,7 @@ class TimerNotificationsService : LifecycleService() {
             val remaining = millisUntilFinished / 1000
             TimerRepository.updateTime(remaining)
 
-            val notification = getNotificationBuilder()
-                .setContentText("$remainingText ${formatTime(remaining)}")
-                .build()
+            val notification = getNotificationBuilder().setContentText("$remainingText ${formatTime(remaining)}").build()
             // Для обновления текста без вибрации/звука
             val notificationManager = getSystemService(NotificationManager::class.java)
             notificationManager.notify(NOTIFICATION_ID, notification)
@@ -124,22 +117,24 @@ class TimerNotificationsService : LifecycleService() {
     }
 
     private fun updatePauseStatus(context: Context) {
-        lifecycleScope.launch {
+        lifecycleScope.launch(Dispatchers.Main) {
             try {
                 val newPauseState = !TimerRepository.isPaused.value
 
-                timer?.updatePauseStatus(newPauseState)
-                TimerRepository.updatePauseState(newPauseState)
+                // Это как перенос тяжелых вычислений в отдельный Isolate в Dart
+                withContext(Dispatchers.Default) {
+                    timer?.updatePauseStatus(newPauseState)
+                    TimerRepository.updatePauseState(newPauseState)
 
-                // На паузе нужно зафиксировать текст, так как onTick больше не вызовется
-                val remainingText = UiText.StringResource(R.string.remaining).asString(context)
-                val notification = getNotificationBuilder()
-                    .setContentText("$remainingText ${formatTime(TimerRepository.secondsRemaining.value)}")
-                    .build()
+                    // На паузе нужно зафиксировать текст, так как onTick больше не вызовется
+                    val remainingText = UiText.StringResource(R.string.remaining).asString(context)
+                    val notification =
+                        getNotificationBuilder().setContentText("$remainingText ${formatTime(TimerRepository.secondsRemaining.value)}")
+                            .build()
 
-                val notificationManager = getSystemService(NotificationManager::class.java)
-                notificationManager.notify(NOTIFICATION_ID, notification)
-
+                    val notificationManager = getSystemService(NotificationManager::class.java)
+                    notificationManager.notify(NOTIFICATION_ID, notification)
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
