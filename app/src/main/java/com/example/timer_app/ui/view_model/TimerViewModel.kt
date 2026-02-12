@@ -2,11 +2,13 @@ package com.example.timer_app.ui.view_model
 
 import android.app.Application
 import android.content.Intent
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.timer_app.services.TimerRepository
-import com.example.timer_app.services.TimerService
+import com.example.timer_app.services.TimerNotificationsService
 import com.example.timer_app.ui.state.TimerUiState
+import com.example.timer_app.utils.Constants
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,23 +17,31 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
+/** Отвечает за работу с UI */
 class TimerViewModel(private val application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(TimerUiState())
 
-    /** Производное состояние: зависит сразу и от [_uiState], и от [TimerRepository]*/
+    /** Производное состояние: зависит сразу от [_uiState], от времени и от статуса паузы в репозитории */
     val fullUiState: StateFlow<TimerUiState> = combine(
         _uiState,
-        TimerRepository.secondsRemaining
-    ) { state, seconds ->
+        TimerRepository.secondsRemaining,
+        TimerRepository.isPaused
+    ) { state, seconds, isPaused ->
         state.copy(
-            timerText = TimerService.formatTime(seconds),
-            isTimerRunning = seconds > 0
+            timerText = TimerNotificationsService.formatTime(seconds),
+            // Таймер считается запущенным, если секунд > 0 (даже если он на паузе)
+            wasStarted = seconds > 0,
+            // Передаем статус паузы в UI, чтобы менять иконку
+            isTimerPaused = isPaused
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TimerUiState())
-
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = TimerUiState()
+    )
     /** Производное состояние: автоматически обновляется при изменении [_uiState] */
     val isStartBtnEnabled: StateFlow<Boolean> = _uiState
-        .map { it.inputValue.isNotEmpty() && !it.isTimerRunning }
+        .map { it.inputValue.isNotEmpty() && !it.wasStarted }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     fun onStartButtonTap() {
@@ -39,10 +49,34 @@ class TimerViewModel(private val application: Application) : AndroidViewModel(ap
         if (seconds <= 0) return
 
         // Запускаем сервис
-        val intent = Intent(application, TimerService::class.java).apply {
-            putExtra("SECONDS", seconds)
+        val intent = Intent(application, TimerNotificationsService::class.java).apply {
+            // Передаём количество секунд в сервис
+            putExtra(Constants.SECONDS_EXTRA_ID, seconds)
+            putExtra(Constants.PAUSE_STATUS_EXTRA_ID, fullUiState.value.isTimerPaused)
         }
-        application.startForegroundService(intent)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            application.startForegroundService(intent)
+        } else {
+            application.startService(intent)
+        }
+    }
+
+    fun onPauseButtonTap() {
+        try {
+            val state = fullUiState.value
+            if (!state.wasStarted) return
+
+            val intent = Intent(application, TimerNotificationsService::class.java).apply {
+                action = Constants.PAUSE
+            }
+
+            // Для команд "Пауза"/"Сброс" всегда используем startService
+            // startForegroundService нужен только для самого первого холодного запуска
+            application.startService(intent)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 
     fun onInputChanged(newValue: String) {
@@ -51,9 +85,9 @@ class TimerViewModel(private val application: Application) : AndroidViewModel(ap
         }
     }
 
-    fun onStopButtonTap() {
-        val intent = Intent(application, TimerService::class.java).apply {
-            action = "STOP"
+    fun onResetButtonTap() {
+        val intent = Intent(application, TimerNotificationsService::class.java).apply {
+            action = Constants.RESET
         }
         application.startService(intent)
         TimerRepository.updateTime(0)

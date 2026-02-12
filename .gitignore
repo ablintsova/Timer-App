@@ -1,15 +1,123 @@
+# Prerequisites
+*.d
+
+# Compiled Java class files
+*.class
+
+# Compiled Kotlin
+*.kotlin_bin
+*.kotlin_module
+
+# Logs
+logs/
+*.log
+
+# BlueJ files
+*.ctxt
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# virtual machine crash logs
+hs_err_pid*
+replay_pid*
+
+# Gradle
+.gradle/
+build/
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# IntelliJ IDEA
+.idea/
 *.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+*.iws
+*.ipr
+out/
+.idea_modules/
+
+# VS Code
+.vscode/
+.classpath
+.project
+.settings/
+
+# Mac OS
 .DS_Store
-/build
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Android
+*.apk
+*.ap_
+*.dex
+*.aab
+*.apks
+captures/
+.idea/caches/
+.idea/libraries/
+local.properties
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+lint/reports/
+signing.properties
+proguard/
+*.keystore
+!debug.keystore
+
+# Native
+*.so
+*.dylib
+*.dll
+
+# Generated files
+generated/
+src/main/generated/
+src/test/generated/
+
+# Gradle specific
+!gradle/wrapper/gradle-wrapper.jar
+/gradle/wrapper/gradle-wrapper.properties
+
+# Build artifacts
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+*.crc
+*.hprof
+lint-output/
+lint-tmp/
+output.json
+*/build/
+*/out/
+*/target/
+
+# Fabric properties (for Android)
+fabric.properties
+
+# Crashlytics
+crashlytics-build.properties
+
+# Google Services (for Android)
+google-services.json
+
+# Secrets
+*.pem
+*.p12
+*.key
+secrets.properties
